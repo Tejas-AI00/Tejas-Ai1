@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tejas AI Pro</title>
+    <style>
+        /* Premium Dark Theme UI CSS */
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 0; background-color: #121212; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; color: white; }
+        
+        .header { background: #1e1e20; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.5); z-index: 10; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .header-title h1 { margin: 0; font-size: 20px; letter-spacing: 1px; color: #fff; }
+        .header-title p { margin: 2px 0 0; font-size: 11px; color: #aaa; }
+        .badge { background: #ffbc00; color: #111; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        
+        .chat-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
+        .msg { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 15px; line-height: 1.5; word-wrap: break-word; }
+        .ai-msg { background: #1e1e20; color: #e3e3e3; align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid #333; }
+        .user-msg { background: #2a5298; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        
+        /* New Gemini Style Input Box */
+        .input-box { background-color: #1e1e20; display: flex; align-items: center; padding: 10px 15px; border-radius: 30px; margin: 10px 15px 5px 15px; gap: 10px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); z-index: 100; flex-shrink: 0; border: 1px solid #333; }
+        .input-box input { background: transparent !important; border: none; color: white !important; font-size: 16px; flex: 1; outline: none !important; box-shadow: none !important; }
+        .input-box input::placeholder { color: #888; }
+        
+        /* Icons styling */
+        .icon-btn { background: transparent; border: none; color: #e3e3e3; font-size: 20px; cursor: pointer; padding: 5px; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .icon-btn:hover { color: #fff; transform: scale(1.1); }
+        .send-btn { background: #2a5298; color: white; border-radius: 50%; width: 35px; height: 35px; font-size: 16px; }
+        
+        /* Suggestions & Disclaimer */
+        .suggestion-chips { display: flex; gap: 8px; margin-top: 15px; overflow-x: auto; padding-bottom: 5px; border-top: 1px solid #333; padding-top: 10px; }
+        .chip { background: #2a2a2e; color: #ccc; padding: 6px 12px; border-radius: 15px; font-size: 12px; cursor: pointer; border: 1px solid #444; white-space: nowrap; transition: 0.2s; }
+        .chip:hover { background: #444; color: white; }
+        .disclaimer { text-align: center; font-size: 11px; color: #666; margin-top: 0px; padding-bottom: 12px; }
+        
+        .thinking { color: #888; font-style: italic; font-size: 14px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        
+        /* Overlays */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 200; flex-direction: column; padding: 20px; text-align: center; }
+        .modal { background: #1e1e20; padding: 25px; border-radius: 20px; width: 100%; max-width: 350px; border: 1px solid #333; }
+        .modal h2 { margin-top: 0; color: #fff; }
+        .modal input { width: 100%; margin: 15px 0; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #121212; color: white; }
+        .modal button { width: 100%; padding: 12px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen" class="overlay">
+        <div class="modal">
+            <h2>Sign In</h2>
+            <p style="color:#aaa;">Tejas AI use karne ke liye apna naam darj karein.</p>
+            <input type="text" id="userNameInput" placeholder="Aapka Naam...">
+            <button onclick="loginUser()" style="background:#2a5298; color:white;">Start Chat</button>
+        </div>
+    </div>
+
+    <div id="upgradeScreen" class="overlay hidden">
+        <div class="modal">
+            <h2 style="color:#f6d365;">👑 Tejas AI Pro</h2>
+            <p style="color:#aaa;">Aapki free limit khatam ho chuki hai. File attachment aur Fast Model ke liye upgrade karein!</p>
+            <button onclick="window.location.href='https://wa.me/919310450181?text=Hi!%20I%20want%20to%20buy%20Tejas%20AI%20Pro'" style="background:#f6d365; color:#111; margin-top:10px;">Pay & Get Code</button>
+            <hr style="margin: 20px 0; border: 0.5px solid #333;">
+            <input type="text" id="proCodeInput" placeholder="Enter Secret Code...">
+            <button onclick="unlockPro()" style="background:#28a745; color:white;">Unlock Pro</button>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="header-title">
+            <h1>Tejas AI</h1>
+            <p>By Piyush Kumar Jha</p>
+        </div>
+        <div id="tierBadge" class="badge">Free</div>
+    </div>
+
+    <div class="chat-container" id="chatBox"></div>
+
+    <div class="input-box">
+        <input type="file" id="fileInput" style="display:none;" onchange="handleFileUpload(event)">
+        <button class="icon-btn" id="attachIcon" onclick="document.getElementById('fileInput').click()">📎</button>
+        <button class="icon-btn" id="micBtn" onclick="startVoice()">🎤</button>
+        
+        <input type="text" id="userInput" placeholder="Ask Tejas AI..." onkeypress="if(event.key === 'Enter') sendMessage()">
+        
+        <button class="icon-btn send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+    
+    <div class="disclaimer">Tejas is AI and can make mistakes. Please verify important info.</div>
+
+    <script>
+        // ==========================================
+        // APNI DETAILS YAHAN SET HAIN
+        // ==========================================
+        const API_KEY = "AIzaSyCMWtJGJhMF4uELUQu0JdyuObabKQYGaTU"; 
+        const WEB3FORMS_KEY = "c306fdeb-5c4f-4312-a76c-b832d9611919"; 
+        const PRO_PASSWORD = "PIYUSH2026"; 
+        // ==========================================
+
+        let currentUser = localStorage.getItem("tejasUserName");
+        let messageCount = parseInt(localStorage.getItem("tejasMsgCount")) || 0;
+        let isProUser = localStorage.getItem("tejasIsPro") === "true";
+        const FREE_LIMIT = 5;
+
+        // Attachment Variables
+        let attachedFileData = null;
+        let attachedMimeType = null;
+
+        window.onload = function() {
+            if (!currentUser) {
+                document.getElementById("loginScreen").classList.remove("hidden");
+            } else {
+                document.getElementById("loginScreen").classList.add("hidden");
+                updateBadge();
+                showWelcomeMessage();
+            }
+        };
+
+        function updateBadge() {
+            if (isProUser) {
+                document.getElementById("tierBadge").innerText = "👑 PRO";
+                document.getElementById("tierBadge").style.background = "#f6d365";
+            }
+        }
+
+        // --- User Login & Tracking ---
+        function loginUser() {
+            let name = document.getElementById("userNameInput").value.trim();
+            if (name === "") return alert("Kripya apna naam likhein!");
+            localStorage.setItem("tejasUserName", name);
+            currentUser = name;
+            document.getElementById("loginScreen").classList.add("hidden");
+            showWelcomeMessage();
+            
+            // Web3Forms tracking (Email alert)
+            fetch("https://api.web3forms.com/submit", {
+                method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject: "🚀 Naya Tejas AI User!", from_name: "Tejas Tracker", message: "User: " + name })
+            });
+        }
+
+        function showWelcomeMessage() {
+            const chatBox = document.getElementById("chatBox");
+            if (chatBox.innerHTML.trim() === "") {
+                chatBox.innerHTML = `<div class="msg ai-msg"><b>Aapka swagat hai ${currentUser}!</b><br><br>Main Tejas AI hoon. Bataiye aaj main aapki kya madad karoon?</div>`;
+            }
+        }
+
+        // --- Pro Logic ---
+        function checkLimit() {
+            if (isProUser) return false; 
+            if (messageCount >= FREE_LIMIT) {
+                document.getElementById("upgradeScreen").classList.remove("hidden");
+                return true;
+            }
+            return false;
+        }
+
+        function unlockPro() {
+            let code = document.getElementById("proCodeInput").value.trim();
+            if (code === PRO_PASSWORD) {
+                localStorage.setItem("tejasIsPro", "true");
+                isProUser = true;
+                document.getElementById("upgradeScreen").classList.add("hidden");
+                updateBadge();
+                alert("Tejas AI Pro Unlock ho gaya hai!");
+            } else { alert("Galat Code! Payment karne ke baad sahi code prapt karein."); }
+        }
+
+        // --- File Attachment Logic ---
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                attachedFileData = e.target.result.split(',')[1]; // Base64 extract
+                attachedMimeType = file.type;
+                document.getElementById("attachIcon").innerText = "✅"; // Change icon
+                document.getElementById("attachIcon").style.color = "#28a745";
+                alert("File Attach ho gayi: " + file.name + "\nAb apna sawal likhein aur Send dabayein.");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- Voice Logic ---
+        function startVoice() {
+            let SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("Aapka browser voice support nahi karta.");
+            let recognition = new SpeechRecognition();
+            recognition.lang = 'hi-IN';
+            recognition.start();
+            document.getElementById("micBtn").style.color = "#ff4757";
+            recognition.onresult = function(event) {
+                document.getElementById("userInput").value = event.results[0][0].transcript;
+                document.getElementById("micBtn").style.color = "#e3e3e3";
+                sendMessage();
+            };
+            recognition.onerror = function() { document.getElementById("micBtn").style.color = "#e3e3e3"; };
+        }
+
+        function speakText(text) {
+            let cleanText = text.replace(/<[^>]*>?/gm, '').replace(/\*/g, '');
+            let speech = new SpeechSynthesisUtterance(cleanText);
+            speech.lang = 'hi-IN';
+            window.speechSynthesis.speak(speech);
+        }
+
+        // --- Typing Effect (Word by Word Reveal) ---
+        function typeHTML(element, html, onComplete) {
+            let i = 0; let isTag = false; let text = "";
+            element.innerHTML = "";
+            function type() {
+                if (i < html.length) {
+                    text += html.charAt(i);
+                    element.innerHTML = text; // Screen par update
+                    if (html.charAt(i) === '<') isTag = true;
+                    if (html.charAt(i) === '>') isTag = false;
+                    i++;
+                    setTimeout(type, isTag ? 0 : 15); // Tags ko fast skip karo, text ko slow type karo
+                } else {
+                    if (onComplete) onComplete();
+                }
+            }
+            type();
+        }
+
+        function formatText(text) {
+            let html = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>'); 
+            html = html.replace(/\*(.*?)\*/g, '<i>$1</i>'); 
+            html = html.replace(/\n\*/g, '<br>•'); 
+            html = html.replace(/\n/g, '<br>'); 
+            return html;
+        }
+
+        // Quick Suggestion Button Action
+        function quickAsk(text) {
+            document.getElementById("userInput").value = text;
+            sendMessage();
+        }
+
+        // --- MAIN SEND FUNCTION ---
+        async function sendMessage() {
+            if (checkLimit()) return; 
+
+            const inputField = document.getElementById("userInput");
+            const message = inputField.value.trim();
+            const chatBox = document.getElementById("chatBox");
+
+            // Agar message bhi nahi hai aur file bhi nahi hai, toh return karo
+            if (!message && !attachedFileData) return;
+
+            if (!isProUser) {
+                messageCount++;
+                localStorage.setItem("tejasMsgCount", messageCount);
+            }
+
+            // User msg on screen
+            let userDisplay = message;
+            if(attachedFileData) userDisplay = "📎 [Document Attached] <br>" + message;
+            chatBox.innerHTML += `<div class="msg user-msg">${userDisplay}</div>`;
+            inputField.value = "";
+            
+            const thinkId = "think-" + Date.now();
+            chatBox.innerHTML += `<div class="msg ai-msg thinking" id="${thinkId}">Tejas AI soch raha hai...</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Payload setup
+            let partsData = [];
+            if(attachedFileData) {
+                partsData.push({ "inline_data": { "mime_type": attachedMimeType, "data": attachedFileData } });
+                // Reset file attachment UI
+                attachedFileData = null;
+                document.getElementById("attachIcon").innerText = "📎";
+                document.getElementById("attachIcon").style.color = "#e3e3e3";
+            }
+            if(message) partsData.push({ "text": message });
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        "system_instruction": { "parts": [{ "text": "Tumhara naam Tejas AI hai. Creator: Piyush Kumar Jha. User: " + currentUser + ". Keep answers professional. Auto-detect language." }] },
+                        "contents": [{ "parts": partsData }]
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById(thinkId).remove(); // Thinking hatao
+
+                if (data.error) {
+                    chatBox.innerHTML += `<div class="msg ai-msg" style="color:#ff4757;"><b>Error:</b> ${data.error.message}</div>`;
+                } else if (data.candidates) {
+                    let aiText = data.candidates[0].content.parts[0].text;
+                    
+                    // 1. Naya box banao AI answer ke liye
+                    const aiMsgBox = document.createElement("div");
+                    aiMsgBox.className = "msg ai-msg";
+                    chatBox.appendChild(aiMsgBox);
+                    
+                    // 2. Typing start karo aur Audio chalao
+                    speakText(aiText); 
+                    typeHTML(aiMsgBox, formatText(aiText), function() {
+                        // 3. Typing khatam hone ke baad Suggestions (Queries) dikhao
+                        const chipsHtml = `
+                        <div class="suggestion-chips">
+                            <button class="chip" onclick="quickAsk('Isko aasaan bhasha mein samjhao')">Aasaan bhasha me samjhao</button>
+                            <button class="chip" onclick="quickAsk('Iska ek example do')">Ek example do</button>
+                            <button class="chip" onclick="quickAsk('Aur details batao')">Aur details batao</button>
+                        </div>`;
+                        aiMsgBox.innerHTML += chipsHtml;
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    });
+                }
+            } catch (error) {
+                document.getElementById(thinkId).remove();
+                chatBox.innerHTML += `<div class="msg ai-msg" style="color:#ff4757;"><b>System Error! Internet check karein.</b></div>`;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
